@@ -14,7 +14,7 @@ description: "Why [Skillful](https://github.com/mastermindzh/skillful) switched 
 socialImage: "./media/skillful.png"
 ---
 
-About a month ago I started building a new application called [Skillful](https://github.com/mastermindzh/skillful)). <br />
+About a month ago I started building a new application called [Skillful](https://github.com/mastermindzh/skillful). <br />
 Originally, the idea was quite simple: I wanted an excuse to try Electrobun.
 
 For those unfamiliar with it, Electrobun is essentially an Electron-like desktop runtime built around Bun instead of Chromium + Node.js. The biggest selling point is obvious immediately: no embedded Chromium browser. Smaller runtime, potentially lower memory usage, less “Electron bloat”.
