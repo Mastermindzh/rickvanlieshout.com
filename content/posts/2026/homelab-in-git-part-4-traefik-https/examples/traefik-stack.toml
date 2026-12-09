@@ -1,0 +1,21 @@
+# Append to komodo/lab.toml. Do not replace its existing definitions.
+[[stack]]
+name = "reverse-proxy"
+deploy = true
+[stack.config]
+server = "lab"
+git_provider = "github.com"
+git_account = "YOUR_USER"
+repo = "YOUR_USER/homelab"
+branch = "main"
+run_directory = "services/reverse-proxy"
+file_paths = ["compose.yml"]
+env_file_path = ".komodo.env"
+auto_update = false
+environment = """
+HOST_IP = [[HOST_IP]]
+APP_DATA = /opt/homelab/appdata
+LAB_DOMAIN = lab.example.com
+ACME_EMAIL = you@example.com
+CF_DNS_API_TOKEN = [[CF_DNS_API_TOKEN]]
+"""

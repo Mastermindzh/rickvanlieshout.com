@@ -1,0 +1,20 @@
+name: echo-demo
+
+services:
+  echo:
+    image: traefik/whoami:v1.11.0
+    hostname: deployed-from-git
+    restart: unless-stopped
+    networks:
+      - external
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: external
+      traefik.http.routers.echo.rule: Host(`echo.lab.example.com`)
+      traefik.http.routers.echo.entrypoints: websecure
+      traefik.http.services.echo.loadbalancer.server.port: "80"
+
+networks:
+  external:
+    external: true
+    name: external

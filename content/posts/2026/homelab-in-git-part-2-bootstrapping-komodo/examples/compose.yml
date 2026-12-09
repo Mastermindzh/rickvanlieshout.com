@@ -1,0 +1,103 @@
+name: komodo
+services:
+  core:
+    image: ghcr.io/moghtech/komodo-core:${KOMODO_IMAGE_TAG:?Set KOMODO_IMAGE_TAG}
+    restart: unless-stopped
+    depends_on:
+      - ferretdb
+    ports:
+      - ${HOST_IP:?Set HOST_IP}:9120:9120
+    environment:
+      KOMODO_TITLE: Komodo
+      KOMODO_HOST: http://${HOST_IP}:9120
+      KOMODO_DATABASE_ADDRESS: ferretdb:27017
+      KOMODO_DATABASE_USERNAME: ${KOMODO_DB_USER}
+      KOMODO_DATABASE_PASSWORD: ${KOMODO_DB_PASSWORD:?Set this secret in .env}
+      KOMODO_DATABASE_DB_NAME: komodo
+      KOMODO_LOCAL_AUTH: "true"
+      KOMODO_DISABLE_USER_REGISTRATION: "true"
+      KOMODO_INIT_ADMIN_USERNAME: ${KOMODO_ADMIN_USERNAME}
+      KOMODO_INIT_ADMIN_PASSWORD: ${KOMODO_ADMIN_PASSWORD:?Set this secret in .env}
+      KOMODO_JWT_SECRET: ${KOMODO_JWT_SECRET:?Set this secret in .env}
+      KOMODO_WEBHOOK_SECRET: ${KOMODO_WEBHOOK_SECRET:?Set this secret in .env}
+      KOMODO_FIRST_SERVER_NAME: ${KOMODO_SERVER_NAME}
+      KOMODO_PERIPHERY_PUBLIC_KEY: file:/config/keys/periphery.pub
+    volumes:
+      - ${APP_DATA}/komodo/keys:/config/keys
+      - ${APP_DATA}/komodo/_backups:/backups
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - curl -f http://localhost:9120/version || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - komodo-net
+      - external
+    init: true
+  periphery:
+    image: ghcr.io/moghtech/komodo-periphery:${KOMODO_IMAGE_TAG:?Set KOMODO_IMAGE_TAG}
+    restart: unless-stopped
+    depends_on:
+      - core
+    environment:
+      PERIPHERY_CORE_ADDRESS: ws://core:9120
+      PERIPHERY_CONNECT_AS: ${KOMODO_SERVER_NAME}
+      PERIPHERY_CORE_PUBLIC_KEYS: file:/config/keys/core.pub
+      PERIPHERY_ROOT_DIRECTORY: ${APP_DATA}/komodo/periphery
+      PERIPHERY_INCLUDE_DISK_MOUNTS: /etc/hostname
+      PERIPHERY_STATS_POLLING_RATE: 5-sec
+      PERIPHERY_CONTAINER_STATS_POLLING_RATE: 30-sec
+    volumes:
+      - ${APP_DATA}/komodo/keys:/config/keys
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /proc:/proc:ro
+      - ${APP_DATA}/komodo/periphery:${APP_DATA}/komodo/periphery
+    networks:
+      - komodo-net
+    init: true
+  postgres:
+    image: ghcr.io/ferretdb/postgres-documentdb:17-0.107.0-ferretdb-2.7.0
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${KOMODO_DB_USER}
+      POSTGRES_PASSWORD: ${KOMODO_DB_PASSWORD:?Set this secret in .env}
+      POSTGRES_DB: postgres
+    volumes:
+      - ${APP_DATA}/komodo/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U ${KOMODO_DB_USER} -d postgres
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - komodo-net
+    labels:
+      komodo.skip: ""
+    init: true
+  ferretdb:
+    image: ghcr.io/ferretdb/ferretdb:2.7.0
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      FERRETDB_POSTGRESQL_URL: postgres://${KOMODO_DB_USER}:${KOMODO_DB_PASSWORD}@postgres:5432/postgres
+    volumes:
+      - ${APP_DATA}/komodo/ferretdb:/state
+    networks:
+      - komodo-net
+    labels:
+      komodo.skip: ""
+    init: true
+networks:
+  komodo-net:
+    driver: bridge
+  external:
+    external: true
+    name: external

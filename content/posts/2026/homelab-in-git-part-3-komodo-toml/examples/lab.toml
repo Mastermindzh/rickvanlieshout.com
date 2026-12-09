@@ -1,0 +1,50 @@
+[[resource_sync]]
+name = "lab"
+[resource_sync.config]
+git_provider = "github.com"
+git_account = "YOUR_USER"
+repo = "YOUR_USER/homelab"
+branch = "main"
+resource_path = ["komodo/lab.toml"]
+include_variables = true
+delete = false
+
+[[variable]]
+name = "HOST_IP"
+value = "192.168.1.50"
+
+[[stack]]
+name = "echo-demo"
+deploy = true
+[stack.config]
+server = "lab"
+git_provider = "github.com"
+git_account = "YOUR_USER"
+repo = "YOUR_USER/homelab"
+branch = "main"
+run_directory = "services/echo-demo"
+file_paths = ["compose.yml"]
+env_file_path = ".komodo.env"
+auto_update = false
+environment = """
+HOST_IP = [[HOST_IP]]
+"""
+
+[[procedure]]
+name = "poll-git"
+config.schedule_format = "Cron"
+config.schedule = "0 */10 * * * ?"
+
+[[procedure.config.stage]]
+name = "Apply sync"
+enabled = true
+executions = [
+  { execution.type = "RunSync", execution.params.sync = "lab", enabled = true },
+]
+
+[[procedure.config.stage]]
+name = "Deploy changed stacks"
+enabled = true
+executions = [
+  { execution.type = "BatchDeployStackIfChanged", execution.params.pattern = "*", enabled = true },
+]
